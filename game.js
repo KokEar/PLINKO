@@ -271,11 +271,12 @@ function addHistory(b, m, payout, net) {
 }
 const betEl = $('bet');
 const getBet = () => Math.round((parseFloat(betEl.value) || 0) * 100) / 100;
-const setBet = v => { betEl.value = clamp(Math.round(v * 100) / 100, 0.1, Math.max(.1, S.balance)).toFixed(2); };
+const syncClear = () => { $('betClear').hidden = getBet() <= 0; };
+const setBet = v => { betEl.value = clamp(Math.round(v * 100) / 100, 0.1, Math.max(.1, S.balance)).toFixed(2); syncClear(); };
 $('half').onclick = () => setBet(getBet() / 2);
 $('double').onclick = () => setBet(getBet() * 2);
 $('max').onclick = () => setBet(S.balance);
-$('betClear').onclick = () => { betEl.value = (0).toFixed(2); };
+$('betClear').onclick = () => { betEl.value = (0).toFixed(2); syncClear(); };
 document.querySelectorAll('[data-bet]').forEach(b => b.onclick = () => setBet(getBet() + +b.dataset.bet));
 const betDlg = $('betDlg'), betIn = $('betIn');
 const openBet = () => { $('betBal').textContent = fmt(S.balance); betIn.value = getBet().toFixed(2); betDlg.showModal(); betIn.focus(); betIn.select(); };

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -42,12 +42,12 @@
         <button class="mini" id="half">½</button>
         <button class="mini" id="double">2x</button>
         <button class="mini hot" id="max">Max</button>
+        <button type="button" class="mini bet-clear" id="betClear" title="Clear" aria-label="Clear bet"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></button>
       </div>
       <div class="chips bet-chips">
         <button data-bet="1">$1</button><button data-bet="3">$3</button><button data-bet="5">$5</button><button data-bet="10">$10</button>
         <button data-bet="15">$15</button><button data-bet="20">$20</button><button data-bet="30">$30</button><button data-bet="50">$50</button>
       </div>
-      <button type="button" class="bet-clear" id="betClear"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg> Clear</button>
 
       <div class="lbl"><span>RISK LEVEL</span><span class="mono max">Max: <b id="maxMult">—</b></span></div>
       <div class="trio" id="riskGrp">
@@ -304,6 +304,6 @@
 
 <script src="qrcode.js"></script>
 <script src="sim.js?v=3"></script>
-<script src="game.js?v=15"></script>
+<script src="game.js?v=16"></script>
 </body>
 </html>

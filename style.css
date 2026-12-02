@@ -361,7 +361,6 @@ dialog.betdlg[open]{animation:bdIn .18s ease-out}
 .bd-ok{margin-top:4px;padding:15px;border-radius:14px;border:0;background:var(--grad);color:#08051a;font:800 14px var(--mono);letter-spacing:.06em;text-transform:uppercase;box-shadow:0 10px 30px -10px var(--vio);transition:.15s}
 .bd-ok:hover{filter:brightness(1.1);transform:translateY(-1px)}
 .bet-chips{display:grid!important;grid-template-columns:repeat(4,1fr);gap:8px}
-.bet-clear{width:100%;margin-top:8px;padding:10px 0;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);font:700 13px var(--mono);color:var(--muted,inherit);transition:.15s}
-.bet-clear:hover{border-color:rgba(255,255,255,.28)}
-.bet-clear{display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,77,109,.14);border-color:rgba(255,77,109,.45);color:#ff8fa3}
+.bet-clear{display:inline-flex;align-items:center;justify-content:center;background:rgba(255,77,109,.14);border:1px solid rgba(255,77,109,.45);color:#ff8fa3}
 .bet-clear:hover{background:rgba(255,77,109,.26);border-color:rgba(255,77,109,.75);color:#fff}
+.bet-clear[hidden]{display:none}
