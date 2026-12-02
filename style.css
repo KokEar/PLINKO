@@ -114,7 +114,7 @@ kbd{font:700 10px var(--mono);padding:3px 7px;border-radius:6px;background:rgba(
 @keyframes slide{from{opacity:0;transform:translateX(-18px) scale(.7)}}
 .board{padding:10px;position:relative}
 .zone{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:1;padding:4px 14px;border-radius:99px;font:600 10px var(--mono);letter-spacing:.18em;border:1px solid var(--line);background:rgba(6,5,13,.7);display:flex;gap:8px;align-items:center}
-canvas{width:100%;display:block;border-radius:14px}
+canvas{width:100%;display:block;border-radius:14px;max-height:calc(100vh - 210px);min-height:380px;object-fit:contain}
 
 /* history */
 .hist .scroll{max-height:300px;overflow:auto}
