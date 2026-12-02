@@ -485,9 +485,10 @@ async function switchTo(user) {            // user === null → guest
   pruneHist();
   if (!Array.isArray(S.txs)) S.txs = [];
   S.bets = []; S.nonce = 0;
+  if (!user) { lsSet('plinko_lastuser', ''); $('aUser').value = ''; $('aPass').value = ''; }
   resetView(); renderAcct(); return true;
 }
-$('settings').onclick = () => { renderAcct(); $('aUser').value = ''; $('aPass').value = ''; $('aPass').type = 'password'; adlg.showModal(); };
+$('settings').onclick = () => { renderAcct(); if (!$('aUser').value) $('aUser').value = lsGet('plinko_lastuser', ''); $('aPass').type = 'password'; $('aPass2').type = 'password'; adlg.showModal(); };
 $('acctX').onclick = () => adlg.close();
 $('authSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -496,6 +497,7 @@ $('authSeg').addEventListener('click', e => {
   $('authSeg').classList.toggle('auto', authMode === 'signup');
   $('aSubmit').textContent = authMode === 'signup' ? 'Create account' : 'Log in';
   document.querySelector('#acctIn .ttl').textContent = authMode === 'signup' ? 'Create your account' : 'Welcome back';
+  $('aConfWrap').hidden = authMode !== 'signup'; $('aPass2').value = '';
   $('aPass').autocomplete = authMode === 'signup' ? 'new-password' : 'current-password'; aMsg('');
 });
 async function submitAuth() {
@@ -503,6 +505,7 @@ async function submitAuth() {
   if (!crypto.subtle) return aMsg('Accounts need a secure context (use localhost or https).');
   if (!/^[A-Za-z0-9_]{3,20}$/.test(user)) return aMsg('Username: 3–20 letters, numbers or underscores.');
   if (pw.length < 6) return aMsg('Password must be at least 6 characters.');
+  if (authMode === 'signup' && $('aPass2').value !== pw) return aMsg('Passwords do not match.');
   if (authMode === 'login' && user.toLowerCase() === 'demo') await seedDemoAccount();
   const key = user.toLowerCase(), acc = accounts();
   const found = Object.keys(acc).find(k => k.toLowerCase() === key);
@@ -510,16 +513,17 @@ async function submitAuth() {
     if (found) return aMsg('That username is taken.');
     const salt = rndHex(16);
     acc[user] = { salt, hash: await pwHash(pw, salt), data: { ...pick(), balance: 1000, drops: 0, pnl: 0, best: 0, id: 0 } };
-    lsSet('plinko_accounts', acc);
+    lsSet('plinko_accounts', acc); lsSet('plinko_lastuser', user);
     if (await switchTo(user)) aMsg(`Welcome, ${user}! You start with $1,000.00.`, true);
   } else {
     if (!found || (await pwHash(pw, acc[found].salt)) !== acc[found].hash) return aMsg('Wrong username or password.');
+    lsSet('plinko_lastuser', found);
     if (await switchTo(found)) aMsg(`Welcome back, ${found}!`, true);
   }
 }
 $('aSubmit').onclick = submitAuth;
 $('aGuest').onclick = () => adlg.close();
-$('aEye').onclick = () => { const p = $('aPass'); p.type = p.type === 'password' ? 'text' : 'password'; };
+$('aEye').onclick = () => { const p = $('aPass'); p.type = p.type === 'password' ? 'text' : 'password'; $('aPass2').type = p.type; };
 ['aUser', 'aPass'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); }));
 $('aDeposit').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; setMode('dep'); bankDlg.showModal(); };
 $('aWithdraw').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; setMode('wd'); bankDlg.showModal(); };
