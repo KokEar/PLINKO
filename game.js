@@ -371,13 +371,14 @@ $('dGo').onclick = () => {
 };
 let qTimer = null;
 const QR_SECS = 300;
+// 9-digit agent account numbers (edit these to the real ones)
+const AGENT_ACCT = { 'ABA Bank': '001234567', 'ACLEDA Bank': '002345678', 'Wing Bank': '003456789' };
 const stopQ = () => { clearInterval(qTimer); qTimer = null; };
 function showQR() {
   stopQ();
-  const qr = qrcode(0, 'M');
-  qr.addData(`PLINKO-DEMO|${bankPick}|${bankAmt.toFixed(2)}|${Date.now()}`);
-  qr.make();
-  $('qrImg').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  const n = AGENT_ACCT[bankPick] || '000000000';
+  $('qrImg').textContent = n.replace(/(\d{3})(?=\d)/g, '$1 ');
+  $('qrImg').dataset.num = n;
   $('qrBox').classList.remove('expired'); $('qDone').disabled = false;
   const end = Date.now() + QR_SECS * 1000;
   const tick = () => {
@@ -390,6 +391,7 @@ function showQR() {
   bankStep(3);
 }
 $('qRenew').onclick = showQR;
+$('qCopy').onclick = () => { navigator.clipboard?.writeText($('qrImg').dataset.num); const s = $('qCopy').querySelector('span'); s.textContent = 'Copied'; setTimeout(() => s.textContent = 'Copy', 1200); };
 $('qBack').onclick = () => { stopQ(); bankStep(2); };
 $('qBack2').onclick = () => { stopQ(); bankStep(2); };
 // click outside the dialog: go back one step; close from the first step / history

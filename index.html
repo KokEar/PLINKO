@@ -258,10 +258,10 @@
     </div>
     <div id="bankStep3" hidden>
       <div class="bank sel"><span class="bi" id="qBankIc"></span><b id="qBankName"></b><button type="button" class="link" id="qBack">Back</button></div>
-      <div class="qrbox" id="qrBox"><div id="qrImg"></div><div class="qrexp" id="qrExp"><span>QR expired</span><button type="button" class="pbtn" id="qRenew">New QR</button></div></div>
+      <div class="qrbox" id="qrBox"><small>Agent account number</small><div id="qrImg"></div><button type="button" class="link" id="qCopy"><span>Copy</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button><div class="qrexp" id="qrExp"><span>Time expired</span><button type="button" class="pbtn" id="qRenew">Get new number</button></div></div>
       <p class="qtimer">Expires in <b id="qTime">5:00</b></p>
       <p class="qamt">Pay <b id="qAmt"></b></p>
-      <p class="sub" style="text-align:center">Scan with your <span id="qApp"></span> app. Demo only — no real payment is made.</p>
+      <p class="sub" style="text-align:center">Transfer to this <span id="qApp"></span> account number, then tap “I’ve paid”. Demo only — no real payment is made.</p>
       <button type="button" class="pbtn" id="qDone">I've paid</button>
       <button type="button" class="sbtn pri backbtn" id="qBack2">Back</button>
     </div>
@@ -304,7 +304,6 @@
   </form>
 </dialog>
 
-<script src="qrcode.js"></script>
 <script src="sim.js?v=3"></script>
 <script src="game.js?v=23"></script>
 </body>
