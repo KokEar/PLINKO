@@ -381,3 +381,5 @@ dialog.betdlg[open]{animation:bdIn .18s ease-out}
 .upl img{max-width:100%;max-height:120px;border-radius:8px}
 html.km body,html.km button,html.km input,html.km select{font-family:'Noto Sans Khmer','Space Grotesk',system-ui,sans-serif}
 #lang{min-width:56px}
+.dlg .upl{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.dlg .upl img{display:block;margin:0 auto;align-self:center}

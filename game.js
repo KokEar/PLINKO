@@ -336,14 +336,8 @@ const setMode = m => {
   bankStep(1);
 };
 document.querySelectorAll('#bankTabs button').forEach(b => b.onclick = () => setMode(b.dataset.m));
-const resetDPhoto = () => { const p = $('dPrev'); if (p.src) URL.revokeObjectURL(p.src); p.hidden = true; p.removeAttribute('src'); $('dFile').value = ''; $('dUplTxt').textContent = '📷 Upload photo'; };
-$('dFile').onchange = () => {
-  const f = $('dFile').files[0]; if (!f) return resetDPhoto();
-  const p = $('dPrev'); if (p.src) URL.revokeObjectURL(p.src);
-  p.src = URL.createObjectURL(f); p.hidden = false; $('dUplTxt').textContent = '✔ ' + f.name + ' (tap to change)'; $('dMsg').hidden = true;
-};
 const bankStep = n => { $('bankStep1').hidden = n !== 1; $('bankStep2').hidden = n !== 2; $('bankStep3').hidden = n !== 3; $('bankStep4').hidden = true; $('dMsg').hidden = true; };
-$('topup').onclick = () => { $('dAmt').value = ''; $('dAcct').value = ''; $('dName').value = ''; resetDPhoto(); setMode('dep'); bankDlg.showModal(); };
+$('topup').onclick = () => { $('dAmt').value = ''; $('dAcct').value = ''; $('dName').value = ''; setMode('dep'); bankDlg.showModal(); };
 document.querySelectorAll('.bank[data-bank]').forEach(b => b.onclick = () => {
   bankPick = b.dataset.bank;
   $('dBankName').textContent = bankPick;
@@ -357,7 +351,6 @@ document.querySelectorAll('[data-amt]').forEach(b => b.onclick = () => { $('dAmt
 $('dGo').onclick = () => {
   const v = Math.round((parseFloat($('dAmt').value) || 0) * 100) / 100;
   if (!$('dName').value.trim()) { const m = $('dMsg'); m.textContent = 'Enter the account name.'; m.hidden = false; return; }
-  if (!$('dFile').files[0]) { const m = $('dMsg'); m.textContent = 'Upload a photo.'; m.hidden = false; return; }
   const minAmt = bankMode === 'wd' ? 1 : 5;
   if (v < minAmt) { const m = $('dMsg'); m.textContent = 'Enter an amount of at least $' + minAmt + '.'; m.hidden = false; return; }
   if (bankMode === 'wd') {
@@ -584,8 +577,8 @@ $('aSubmit').onclick = submitAuth;
 $('aGuest').onclick = () => adlg.close();
 $('aEye').onclick = () => { const p = $('aPass'); p.type = p.type === 'password' ? 'text' : 'password'; $('aPass2').type = p.type; };
 ['aUser', 'aPass'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); }));
-$('aDeposit').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; $('dName').value = ''; resetDPhoto(); setMode('dep'); bankDlg.showModal(); };
-$('aWithdraw').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; $('dName').value = ''; resetDPhoto(); setMode('wd'); bankDlg.showModal(); };
+$('aDeposit').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; $('dName').value = ''; setMode('dep'); bankDlg.showModal(); };
+$('aWithdraw').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; $('dName').value = ''; setMode('wd'); bankDlg.showModal(); };
 $('aLogout').onclick = async () => { if (await switchTo(null)) aMsg('Logged out. You are playing as Guest.', true); };
 $('aChange').onclick = () => { $('aPwBox').hidden = !$('aPwBox').hidden; };
 $('aPwSave').onclick = async () => {
