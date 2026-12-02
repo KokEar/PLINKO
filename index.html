@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLINKO · Neon Drop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <img class="logo-img" src="plinko-logo.png" alt="Plinko">
+    </div>
+    <div class="top-r">
+      <div class="balance"><small>BALANCE</small><b id="balance">$1,000.00</b></div>
+      <button class="btn ghost" id="topup">+ Deposit</button>
+      <button class="btn ghost icon" id="settings" title="Account settings" aria-label="Account settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span id="whoTag" class="who" hidden></span></button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="side">
+    <section class="card controls">
+      <div class="seg" id="modeSeg">
+        <button class="on" data-mode="manual">Manual</button>
+        <button data-mode="auto">Auto</button>
+        <span class="thumb"></span>
+      </div>
+
+      <div class="lbl"><span>BET AMOUNT</span><span class="mono">Active balls: <b id="active">0</b></span></div>
+      <div class="bet">
+        <span class="cur">$</span>
+        <input id="bet" type="number" min="0.1" step="0.1" value="1.00" inputmode="decimal">
+        <button class="mini" id="half">½</button>
+        <button class="mini" id="double">2x</button>
+        <button class="mini hot" id="max">Max</button>
+      </div>
+      <div class="chips">
+        <button data-bet="1">$1</button><button data-bet="10">$10</button>
+        <button data-bet="50">$50</button><button data-bet="100">$100</button>
+      </div>
+
+      <div class="lbl"><span>RISK LEVEL</span><span class="mono max">Max: <b id="maxMult">—</b></span></div>
+      <div class="trio" id="riskGrp">
+        <button data-risk="low">Low</button>
+        <button data-risk="medium" class="on">Medium</button>
+        <button data-risk="high">High</button>
+      </div>
+
+      <div class="lbl"><span>ROWS</span></div>
+      <div class="trio" id="rowGrp">
+        <button data-rows="8">8</button>
+        <button data-rows="12" class="on">12</button>
+        <button data-rows="16">16</button>
+      </div>
+
+      <div id="autoOpts" class="auto-opts" hidden>
+        <div class="two">
+          <label>Speed
+            <select id="autoSpeed"><option value="700">Chill</option><option value="350" selected>Normal</option><option value="150">Turbo</option></select>
+          </label>
+        </div>
+      </div>
+
+      <button class="drop" id="drop"><span id="dropTxt">DROP BALL</span><kbd>SPACE</kbd></button>
+    </section>
+
+    <section class="card stats">
+      <h3><i class="dot"></i>SESSION STATS <button class="link" id="resetStats">Reset stats</button></h3>
+      <div class="grid3">
+        <div><small>TOTAL DROPS</small><b id="sDrops">0</b></div>
+        <div><small>PROFIT / LOSS</small><b id="sPnl">$0.00</b></div>
+        <div><small>BEST HIT</small><b id="sBest" class="amber">—</b></div>
+      </div>
+    </section>
+
+
+    <section class="card how">
+      <h3><i class="dot"></i>HOW TO PLAY PLINKO</h3>
+      <ol>
+        <li><b>Set your bet</b> with the amount box, ½ / 2x / Max, or the quick chips.</li>
+        <li><b>Pick a risk level.</b> Low pays steadier, High has huge edge buckets but a very low centre.</li>
+        <li><b>Choose rows</b> (8, 12 or 16). More rows means a wider spread and bigger top multipliers.</li>
+        <li><b>Drop the ball</b> (or press <kbd>SPACE</kbd>). It bounces off the pegs and lands in a bucket.</li>
+        <li><b>Payout = bet × the bucket's multiplier.</b> Below 1× loses part of your bet; above 1× wins.</li>
+      </ol>
+      <p class="tip">Use <b>Auto</b> to keep dropping until you press Stop. Balls can overlap, so you can drop several at once. This is play money only.</p>
+    </section>
+  </aside>
+
+  <section class="main">
+    <div class="card recent"><span class="mono">RECENT</span><div id="recent"></div></div>
+
+    <div class="card board">
+      <div class="zone"><i class="dot"></i>DROP ZONE</div>
+      <button class="btn ghost icon sound-fab" id="sound" title="Sound" aria-label="Toggle sound">🔊</button>
+      <canvas id="cv"></canvas>
+    </div>
+
+    <div class="card hist">
+      <h3>BET HISTORY</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>#</th><th>Bet</th><th>Setup</th><th>Multiplier</th><th>Payout</th><th>Net</th></tr></thead>
+          <tbody id="hist"></tbody>
+        </table>
+        <p class="empty" id="histEmpty">No drops yet — hit <b>Drop ball</b>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="card top10">
+  <div class="t10-head">
+    <h3>🏆 Top 10 biggest hits</h3>
+    <div class="seg t10-seg" id="t10Seg"><button class="on" data-w="world">World</button><button data-w="yours">Yours</button></div>
+  </div>
+  <p class="t10-sub">The biggest multipliers landed on this device, with the odds of that hit on that setting.</p>
+  <table>
+    <thead><tr><th>#</th><th>Player</th><th class="r">Hit</th><th class="r">When</th></tr></thead>
+    <tbody id="t10"></tbody>
+  </table>
+  <p class="empty" id="t10Empty">No hits yet — drop a ball.</p>
+</section>
+
+<dialog id="acctDlg">
+  <form method="dialog" class="dlg acct" id="acctForm" onsubmit="return false">
+    <button class="x" aria-label="Close" type="button" id="acctX">✕</button>
+
+    <aside class="acct-brand">
+      <div class="ab-logo"><div class="logo"><span></span><span></span><span></span></div><b>PLINKO</b></div>
+      <h2>Your game,<br>saved &amp; secure.</h2>
+      <p>Sign in to keep your balance, stats and settings every time you play.</p>
+      <ul>
+        <li><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i>Balance saved to your account</li>
+        <li><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i>Separate stats &amp; history</li>
+        <li><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i>Provably fair, seeded physics</li>
+      </ul>
+    </aside>
+
+    <section class="acct-main">
+      <div id="acctOut">
+        <div class="profile">
+          <div class="avatar" id="aAvatar">?</div>
+          <div><h3 id="acctName">—</h3><p>Signed in · saved on this device</p></div>
+        </div>
+        <div class="wallet">
+          <div class="w-top"><small>Available balance</small><span class="w-pill">Demo</span></div>
+          <b id="aBal">—</b>
+          <div class="w-btns">
+            <button type="button" class="sbtn pri" id="aDeposit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Deposit</button>
+            <button type="button" class="sbtn sec" id="aWithdraw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Withdraw</button>
+          </div>
+        </div>
+        <div class="kpis">
+          <div><small>Total drops</small><b id="aDrops">—</b></div>
+          <div><small>Profit / loss</small><b id="aPnl">—</b></div>
+        </div>
+        <div id="aPwBox" hidden class="field-wrap">
+          <label class="field"><span>New password</span><input id="aNewPw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></label>
+          <button type="button" class="pbtn" id="aPwSave">Save password</button>
+        </div>
+        <div class="acts">
+          <button type="button" class="row" id="aChange"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Change password</span><em>›</em></button>
+          <button type="button" class="row" id="aLogout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>Log out</span><em>›</em></button>
+          <button type="button" class="row dng" id="aDelete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 14h10l1-14"/></svg><span>Delete account</span><em>›</em></button>
+        </div>
+      </div>
+
+      <div id="acctIn">
+        <h3 class="ttl">Welcome back</h3>
+        <p class="lead">Log in or create an account to continue.</p>
+        <div class="tabs" id="authSeg"><button type="button" class="on" data-a="login">Log in</button><button type="button" data-a="signup">Create account</button></div>
+
+        <label class="field"><span>Username</span>
+          <div class="inp"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <input id="aUser" autocomplete="username" maxlength="20" placeholder="your_username"></div></label>
+        <label class="field"><span>Password</span>
+          <div class="inp"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <input id="aPass" type="password" autocomplete="current-password" placeholder="Enter your password">
+          <button type="button" class="eye" id="aEye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
+
+        <button type="button" class="pbtn" id="aSubmit">Log in</button>
+        <button type="button" class="guest" id="aGuest">Continue as guest</button>
+      </div>
+
+      <p id="aMsg" class="msg" hidden></p>
+      <p class="fine">Demo accounts are stored only in this browser. Passwords are salted and hashed, but there is no server, so don't reuse a real password.</p>
+    </section>
+  </form>
+</dialog>
+
+<dialog id="bankDlg">
+  <form method="dialog" class="dlg" id="bankForm">
+    <button class="x" aria-label="Close">✕</button>
+    <div class="tabs" id="bankTabs"><button type="button" class="on" data-m="dep">Deposit</button><button type="button" data-m="wd">Withdraw</button><button type="button" data-m="hist">History</button></div>
+    <div id="bankStep4" hidden>
+      <div class="txlist" id="txList"></div>
+      <p class="sub" id="txEmpty" style="text-align:center;padding:18px 0" hidden>No transactions yet.</p>
+      <button type="button" class="sbtn dng" id="txClear">Clear history</button>
+    </div>
+    <div id="bankStep1">
+      <p class="sub" id="bankLead">Choose your bank to continue.</p>
+      <div class="banks">
+        <button type="button" class="bank" data-bank="ABA Bank"><span class="bi aba" role="img" aria-label="ABA"></span><b>ABA Bank</b></button>
+        <button type="button" class="bank" data-bank="ACLEDA Bank"><span class="bi acl" role="img" aria-label="ACLEDA"></span><b>ACLEDA Bank</b></button>
+        <button type="button" class="bank" data-bank="Wing Bank"><span class="bi wing" role="img" aria-label="Wing"></span><b>Wing Bank</b></button>
+      </div>
+    </div>
+    <div id="bankStep2" hidden>
+      <div class="bank sel"><span class="bi" id="dBankIc"></span><b id="dBankName"></b><button type="button" class="link" id="dBack">Change</button></div>
+      <label class="field amt" id="dAcctWrap" hidden><span>Account number</span>
+        <div class="inp"><input id="dAcct" inputmode="numeric" maxlength="20" placeholder="e.g. 000 123 456"></div></label>
+      <label class="field amt"><span id="dAmtLbl">Amount</span>
+        <div class="inp"><b>$</b><input id="dAmt" type="number" inputmode="decimal" min="1" step="0.01" placeholder="0.00"></div></label>
+      <div class="chips">
+        <button type="button" data-amt="10">$10</button><button type="button" data-amt="50">$50</button><button type="button" data-amt="100">$100</button><button type="button" data-amt="500">$500</button>
+      </div>
+      <p class="sub" id="dAvail" hidden></p>
+      <p id="dMsg" class="msg" hidden></p>
+      <button type="button" class="pbtn" id="dGo">Continue</button>
+    </div>
+    <div id="bankStep3" hidden>
+      <div class="bank sel"><span class="bi" id="qBankIc"></span><b id="qBankName"></b><button type="button" class="link" id="qBack">Back</button></div>
+      <div class="qrbox" id="qrBox"><div id="qrImg"></div><div class="qrexp" id="qrExp"><span>QR expired</span><button type="button" class="pbtn" id="qRenew">New QR</button></div></div>
+      <p class="qtimer">Expires in <b id="qTime">5:00</b></p>
+      <p class="qamt">Pay <b id="qAmt"></b></p>
+      <p class="sub" style="text-align:center">Scan with your <span id="qApp"></span> app. Demo only — no real payment is made.</p>
+      <button type="button" class="pbtn" id="qDone">I've paid</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="fairDlg">
+  <form method="dialog" class="dlg">
+    <button class="x" aria-label="Close">✕</button>
+    <h2>Provably fair</h2>
+    <p class="sub">Outcome = bits of <code>HMAC_SHA256(serverSeed, clientSeed:nonce)</code>. They seed a deterministic physics simulation (drop position and micro-scatter), so every ball can be re-simulated exactly.</p>
+    <label>Server seed (hashed)<input id="fHash" readonly></label>
+    <label>Client seed<input id="fClient"></label>
+    <label>Next nonce<input id="fNonce" readonly></label>
+    <div class="row">
+      <button type="button" class="btn primary" id="fReveal">Reveal &amp; rotate seed</button>
+    </div>
+    <div id="fOut" class="out" hidden></div>
+  </form>
+</dialog>
+
+<script src="qrcode.js"></script>
+<script src="sim.js?v=3"></script>
+<script src="game.js?v=12"></script>
+</body>
+</html>
