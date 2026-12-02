@@ -331,3 +331,5 @@ code{font-family:var(--mono);color:var(--cyan);font-size:11px}
 #loginAlert .la-sec:hover{background:linear-gradient(120deg,rgba(139,92,255,.48),rgba(53,240,255,.26));border-color:rgba(139,92,255,.7);transform:translateY(-1px)}
 #loginAlert .la-skip{margin-top:14px;font-size:12px;color:var(--mut);text-decoration:underline;text-underline-offset:3px;position:relative}
 #loginAlert .la-skip:hover{color:var(--txt)}
+#authSeg{gap:0}
+#authSeg button{flex:1 1 50%;text-align:center}
