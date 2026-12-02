@@ -171,7 +171,7 @@ const PLAYBACK_SPEED = 2.8; // replays the identical simulation faster; outcomes
 function spawnBall(bytes, bet, meta) {
   const sim = PlinkoSim.create(bytes, meta.rows);
   S.balls.push({ sim, acc: 0, trail: [], bet, meta, x: 0, y: 0, last: performance.now(), spin: 0, squash: 0 });
-  $('active').textContent = S.balls.length;
+  syncActive();
 }
 function stepBalls(now) {
   for (const b of S.balls) {
@@ -192,7 +192,16 @@ function stepBalls(now) {
     if (s.done) { b.bucket = s.bucket; b.done = true; land(b); }
   }
   S.balls = S.balls.filter(b => !b.done);
+  syncActive();
+}
+let lockedUI = null;
+function syncActive() {
   $('active').textContent = S.balls.length;
+  const lock = S.balls.length > 0;
+  if (lock === lockedUI) return;
+  lockedUI = lock;
+  document.querySelector('.controls').classList.toggle('locked', lock);
+  document.querySelectorAll('.controls button, .controls input, .controls select').forEach(el => { if (el.id !== 'drop' && !el.closest('.bet, .bet-chips')) el.disabled = lock; });
 }
 function land(b) {
   const tbl = PAYTABLES[b.meta.rows][b.meta.risk], m = tbl[b.bucket], payout = b.bet * m, net = payout - b.bet;
