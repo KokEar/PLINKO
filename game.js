@@ -346,6 +346,7 @@ document.querySelectorAll('.bank[data-bank]').forEach(b => b.onclick = () => {
   bankStep(2); $('dAmt').focus();
 });
 $('dBack').onclick = () => bankStep(1);
+$('dBack2').onclick = () => bankStep(1);
 document.querySelectorAll('[data-amt]').forEach(b => b.onclick = () => { $('dAmt').value = b.dataset.amt; });
 $('dGo').onclick = () => {
   const v = Math.round((parseFloat($('dAmt').value) || 0) * 100) / 100;
@@ -390,6 +391,14 @@ function showQR() {
 }
 $('qRenew').onclick = showQR;
 $('qBack').onclick = () => { stopQ(); bankStep(2); };
+$('qBack2').onclick = () => { stopQ(); bankStep(2); };
+// click outside the dialog: go back one step; close from the first step / history
+bankDlg.addEventListener('click', e => {
+  if (e.target !== bankDlg) return;
+  if (!$('bankStep3').hidden) { stopQ(); bankStep(2); }
+  else if (!$('bankStep2').hidden) bankStep(1);
+  else bankDlg.close();
+});
 $('qDone').onclick = () => { stopQ(); bankDlg.close(); S.balance += bankAmt; logTx('dep', bankPick, bankAmt); flashBalance(true); updateUI(); save(); };
 $('dAmt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dGo').click(); } });
 $('sound').onclick = () => { S.sound = !S.sound; $('sound').textContent = S.sound ? '🔊' : '🔇'; save(); };

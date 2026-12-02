@@ -369,3 +369,4 @@ dialog.betdlg[open]{animation:bdIn .18s ease-out}
 
 .controls.locked button:disabled:not(.drop), .controls.locked input:disabled, .controls.locked select:disabled { opacity:.45; cursor:not-allowed; pointer-events:none; }
 .controls.locked .seg, .controls.locked .chips, .controls.locked .trio, .controls.locked .bet { cursor:not-allowed; }
+.backbtn{height:42px;width:100%}
