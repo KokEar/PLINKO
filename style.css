@@ -303,3 +303,4 @@ code{font-family:var(--mono);color:var(--cyan);font-size:11px}
 .top10 tr.p1 .rk{background:#ffc542;color:#222}.top10 tr.p2 .rk{background:#cfd3dc;color:#222}.top10 tr.p3 .rk{background:#d98a4e;color:#222}
 .top10 tr.p1,.top10 tr.p2,.top10 tr.p3{background:rgba(255,197,66,.06)}
 .top10 .hit{display:inline-block;padding:4px 10px;border-radius:8px;font-weight:700;color:#111}
+#dropSlot:not(:empty){margin:-4px 0 0}

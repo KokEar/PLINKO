@@ -563,3 +563,13 @@ function frame(now) { stepBalls(now); draw(now); requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
 })();
 window.addEventListener('resize', () => { if (!S.balls.length) layout(); });
+
+// Mobile: move the Drop button directly under the board
+(function(){
+  const btn=document.getElementById('drop'),home=document.getElementById('dropHome'),slot=document.getElementById('dropSlot');
+  if(!btn||!home||!slot||!window.matchMedia)return;
+  const mq=matchMedia('(max-width:980px)');
+  const place=()=>{ if(mq.matches)slot.appendChild(btn); else home.after(btn); };
+  mq.addEventListener?mq.addEventListener('change',place):mq.addListener(place);
+  place();
+})();
