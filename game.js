@@ -22,23 +22,41 @@ const PERSIST = ['balance', 'drops', 'pnl', 'best', 'id', 'sound', 'risk', 'rows
 const pick = () => Object.fromEntries(PERSIST.map(k => [k, S[k]]));
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-S.user = lsGet('plinko_session', null);
-const accounts = () => lsGet('plinko_accounts', {});
-if (S.user && !accounts()[S.user]) S.user = null;
-// guest data lives under 'plinko'; account data lives inside the account record
-Object.assign(S, S.user ? accounts()[S.user].data : (lsGet('plinko', {}).s || {}));
-if (!S.user) S.balance = 1000; // guests always start at $1,000
+// Guests play locally (data under 'plinko'). Signed-in accounts live on the server (see api()).
+S.user = null; S.pending = 0; S.inflight = 0;
+Object.assign(S, lsGet('plinko', {}).s || {});
+S.balance = 1000; // guests always start at $1,000
+async function api(path, body) {
+  let r;
+  try { r = await fetch(path, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch (e) { throw new Error('Cannot reach the server. Check your connection.'); }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(j.error || 'Request failed');
+  return j;
+}
+const hexToBytes = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
+const settingsKey = () => JSON.stringify([S.risk, S.rows, S.sound, S.clientSeed]);
+let lastSettings = '';
+// copy a server account snapshot into S
+function applyServerState(st) {
+  Object.assign(S, { balance: 1000, drops: 0, pnl: 0, best: 0, id: 0, risk: 'medium', rows: 12, txs: [], hist: [], pending: 0, inflight: 0 },
+    { user: st.user, balance: st.balance, drops: st.drops, pnl: st.pnl, best: st.best, id: st.id, sound: st.sound, risk: st.risk, rows: st.rows, txs: st.txs, hist: st.hist, clientSeed: st.clientSeed, nonce: st.nonce });
+  serverHash = st.serverHash; S.bets = []; lastSettings = settingsKey();
+}
 if (!Array.isArray(S.txs)) S.txs = [];
 const DAY = 24 * 3600 * 1000;
 const pruneHist = () => { S.hist = (Array.isArray(S.hist) ? S.hist : []).filter(r => r && Date.now() - r.t < DAY).slice(0, 200); };
 pruneHist();
 S.balls = []; S.auto = null;
 const save = () => {
-  if (S.user) { const a = accounts(); if (a[S.user]) { a[S.user].data = pick(); lsSet('plinko_accounts', a); } }
-  else lsSet('plinko', { s: pick() });
+  if (S.user) { // balance/stats are saved by the server; only preferences are synced
+    const k = settingsKey(); if (k === lastSettings) return; lastSettings = k;
+    api('/api/settings', { risk: S.risk, rows: S.rows, sound: S.sound, clientSeed: S.clientSeed }).catch(() => {});
+  } else lsSet('plinko', { s: pick() });
 };
 
 /* ============ Provably fair ============ */
+let serverHash = '';
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const rndHex = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 const enc = new TextEncoder();
@@ -47,7 +65,6 @@ async function hmacBytes(seed, msg) {
   const k = await crypto.subtle.importKey('raw', enc.encode(seed), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(msg)));
 }
-let serverHash = '';
 async function newSeed() {
   S.serverSeed = rndHex(32); S.nonce = 0; S.bets = [];
   if (!S.clientSeed) S.clientSeed = rndHex(6);
@@ -189,7 +206,7 @@ function stepBalls(now) {
     b.squash *= .82; b.spin += s.vx * .09;
     b.x = G.cx + s.x * G.sx; b.y = G.top + s.y * G.sx;
     b.trail.push([b.x, b.y]); if (b.trail.length > 14) b.trail.shift();
-    if (s.done) { b.bucket = s.bucket; b.done = true; land(b); }
+    if (s.done) { b.bucket = b.meta.server ? b.meta.server.bucket : s.bucket; b.done = true; land(b); }
   }
   S.balls = S.balls.filter(b => !b.done);
   syncActive();
@@ -209,6 +226,7 @@ function land(b) {
   const rec = S.bets.find(x => x.id === b.meta.id); if (rec) rec.bucket = b.bucket;
   const [c] = mColor(m), x = b.x;
   for (let i = 0; i < (m >= 2 ? 26 : 10); i++) sparks.push({ x, y: G.bucketY, vx: (Math.random() - .5) * 4, vy: -Math.random() * 4 - 1, life: 1, c: hexToRgbaTpl(c) });
+  if (b.meta.server) S.pending = Math.max(0, Math.round((S.pending - payout) * 100) / 100);
   S.balance = Math.round((S.balance + payout) * 100) / 100; S.pnl += net; S.drops++; S.best = Math.max(S.best, m);
   landSound(m);
   flashBalance(net >= 0);
@@ -218,18 +236,15 @@ function land(b) {
 /* ============ Top 10 biggest hits (shared by every player on this device) ============ */
 const binom = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
 function recordTop(b, m) {
+  if (S.user) { renderTop(); return; } // the server records signed-in hits
   const rows = b.meta.rows, odds = Math.round(2 ** rows / binom(rows, b.bucket));
   const list = lsGet('plinko_top', []);
-  list.push({ user: S.user || 'Guest', m, rows, risk: b.meta.risk, odds, t: Date.now() });
+  list.push({ user: 'Guest', m, rows, risk: b.meta.risk, odds, t: Date.now() });
   list.sort((a, c) => c.m - a.m || a.t - c.t);
-  const mine = {}, keep = [];
-  for (const r of list) { mine[r.user] = (mine[r.user] || 0) + 1; if (keep.length < 200 && mine[r.user] <= 10) keep.push(r); }
-  lsSet('plinko_top', keep); renderTop();
+  lsSet('plinko_top', list.slice(0, 10)); renderTop();
 }
-let t10Who = 'world';
-function renderTop() {
-  const me = S.user || 'Guest';
-  const list = lsGet('plinko_top', []).filter(r => t10Who === 'world' || r.user === me).slice(0, 10);
+let t10Who = 'world', t10Req = 0;
+function drawTop(list) {
   const tb = $('t10'); tb.innerHTML = '';
   list.forEach((r, i) => {
     const tr = document.createElement('tr'); if (i < 3) tr.className = 'p' + (i + 1);
@@ -240,6 +255,17 @@ function renderTop() {
     tb.append(tr);
   });
   $('t10Empty').hidden = list.length > 0;
+}
+async function renderTop() {
+  const req = ++t10Req, local = lsGet('plinko_top', []);
+  let list;
+  try {
+    const srv = await api('/api/top?who=' + (S.user && t10Who === 'mine' ? 'mine' : 'world'));
+    list = S.user ? srv : (t10Who === 'mine' ? local : srv.concat(local));
+  } catch (e) { list = S.user ? [] : local; }
+  if (req !== t10Req) return; // a newer render superseded this one
+  list.sort((a, c) => c.m - a.m || a.t - c.t);
+  drawTop(list.slice(0, 10));
 }
 document.querySelectorAll('#t10Seg button').forEach(b => b.onclick = () => {
   t10Who = b.dataset.w; document.querySelectorAll('#t10Seg button').forEach(x => x.classList.toggle('on', x === b)); renderTop();
@@ -300,7 +326,7 @@ betDlg.querySelectorAll('[data-dbet]').forEach(b => b.onclick = () => { betIn.va
 const bankDlg = $('bankDlg');
 bankDlg.addEventListener('close', () => stopQ());
 let bankPick = null, bankAmt = 0, bankMode = 'dep';
-const logTx = (type, bank, amount) => { S.txs.unshift({ type, bank, amount, t: Date.now() }); if (S.txs.length > 100) S.txs.length = 100; };
+const applyTx = r => { S.txs = r.txs; S.balance = Math.round((r.balance - S.pending) * 100) / 100; updateUI(); };
 function renderTx() {
   const L = $('txList'); L.innerHTML = '';
   $('txEmpty').hidden = S.txs.length > 0; $('txClear').hidden = !S.txs.length;
@@ -316,7 +342,7 @@ $('txClear').onclick = () => {
   const b = $('txClear');
   if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click again to confirm'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Clear history'; }, 3000); return; }
   delete b.dataset.sure; b.textContent = 'Clear history';
-  S.txs = []; save(); renderTx();
+  S.txs = []; api('/api/tx-clear', {}).catch(() => {}); renderTx();
 };
 const setMode = m => {
   stopQ();
@@ -357,9 +383,10 @@ $('dGo').onclick = () => {
     const err = m => { const e = $('dMsg'); e.textContent = m; e.hidden = false; };
     if (acct.length < 6) return err('Enter a valid account number.');
     if (v > S.balance) return err('Amount exceeds your balance ($' + S.balance.toFixed(2) + ').');
-    S.balance = Math.round((S.balance - v) * 100) / 100;
-    logTx('wd', bankPick, v);
-    flashBalance(false); updateUI(); save(); bankDlg.close();
+    $('dGo').disabled = true;
+    api('/api/tx', { type: 'wd', bank: bankPick, amount: v, account: acct }).then(r => {
+      applyTx(r); flashBalance(false); bankDlg.close();
+    }).catch(e => err(e.message)).finally(() => { $('dGo').disabled = false; });
     return;
   }
   bankAmt = v;
@@ -399,10 +426,13 @@ bankDlg.addEventListener('click', e => {
   else if (!$('bankStep2').hidden) bankStep(1);
   else bankDlg.close();
 });
-$('qDone').onclick = () => { stopQ(); bankDlg.close(); S.balance += bankAmt; logTx('dep', bankPick, bankAmt); flashBalance(true); updateUI(); save(); };
+$('qDone').onclick = () => {
+  stopQ(); bankDlg.close();
+  api('/api/tx', { type: 'dep', bank: bankPick, amount: bankAmt }).then(r => { applyTx(r); flashBalance(true); }).catch(e => showToast(e.message));
+};
 $('dAmt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dGo').click(); } });
 $('sound').onclick = () => { S.sound = !S.sound; $('sound').textContent = S.sound ? '🔊' : '🔇'; save(); };
-$('resetStats').onclick = () => { S.drops = 0; S.pnl = 0; S.best = 0; updateUI(); save(); };
+$('resetStats').onclick = () => { S.drops = 0; S.pnl = 0; S.best = 0; updateUI(); if (S.user) api('/api/reset-stats', {}).catch(() => {}); else save(); };
 
 function group(id, attr, cb) {
   const g = $(id);
@@ -440,8 +470,22 @@ async function dropOne() {
   S.balance = Math.round(S.balance * 100) / 100;
   if (bet > S.balance + 1e-9) showToast('Not enough balance');
   if (bet < 0.1 || bet > S.balance + 1e-9) { flashBalance(false); return false; }
-  if (S.balls.length >= 40) return false;
-  const rows = S.rows, risk = S.risk, nonce = S.nonce++;
+  if (S.balls.length + S.inflight >= 40) return false;
+  const rows = S.rows, risk = S.risk;
+  if (S.user) { // the server settles the bet; the board just replays the result
+    S.balance = Math.round((S.balance - bet) * 100) / 100; S.inflight++; updateUI();
+    let r;
+    try { r = await api('/api/drop', { bet, rows, risk }); }
+    catch (e) { S.inflight--; S.balance = Math.round((S.balance + bet) * 100) / 100; updateUI(); showToast(e.message); return false; }
+    S.inflight--;
+    S.pending = Math.round((S.pending + r.payout) * 100) / 100;
+    S.id = r.id; S.nonce = r.nonce + 1;
+    S.balance = Math.round((r.balance - S.pending) * 100) / 100; updateUI();
+    spawnBall(hexToBytes(r.bytes), bet, { rows, risk, id: r.id, server: r });
+    tone(300, .08, 'sine', .05, 1.6);
+    return true;
+  }
+  const nonce = S.nonce++;
   S.balance = Math.round((S.balance - bet) * 100) / 100; updateUI(); save();
   const id = ++S.id;
   let bytes;
@@ -476,8 +520,22 @@ function stopAuto() {
 /* ============ Fairness dialog ============ */
 const dlg = $('fairDlg');
 if ($('fairBtn')) $('fairBtn').onclick = () => { $('fHash').value = serverHash; $('fClient').value = S.clientSeed; $('fNonce').value = S.nonce; $('fOut').hidden = true; dlg.showModal(); };
-$('fClient').addEventListener('change', e => { S.clientSeed = e.target.value.trim() || rndHex(6); e.target.value = S.clientSeed; });
+$('fClient').addEventListener('change', e => { S.clientSeed = e.target.value.trim() || rndHex(6); e.target.value = S.clientSeed; save(); });
 $('fReveal').onclick = async () => {
+  if (S.user) {
+    const out = $('fOut');
+    try {
+      const r = await api('/api/reveal', {});
+      let ok = 0;
+      for (const b of r.bets) if (PlinkoSim.run(await hmacBytes(r.seed, `${b.client}:${b.nonce}`), b.rows) === b.bucket) ok++;
+      const check = await sha256(r.seed);
+      serverHash = r.newHash; S.nonce = 0; lastSettings = settingsKey();
+      out.hidden = false;
+      out.innerHTML = `Previous server seed:<br><b>${r.seed}</b><br>SHA-256 matches commitment: <b>${check === r.hash ? 'YES ✓' : 'NO ✗'}</b><br>Physics re-simulated: <b>${ok}/${r.bets.length} ✓</b><br><br>New commitment:<br>${serverHash}`;
+      $('fHash').value = serverHash; $('fNonce').value = 0;
+    } catch (e) { out.hidden = false; out.textContent = e.message; }
+    return;
+  }
   const old = S.serverSeed, hash = serverHash, bets = S.bets.slice(), out = $('fOut');
   let ok = 0;
   const landed = bets.filter(b => b.bucket !== null);
@@ -496,10 +554,6 @@ $('fReveal').onclick = async () => {
 const adlg = $('acctDlg');
 let authMode = 'login';
 const aMsg = (t, ok) => { const m = $('aMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('ok', !!ok); };
-async function pwHash(pw, salt) {
-  const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 120000, hash: 'SHA-256' }, k, 256));
-}
 function renderAcct() {
   const on = !!S.user;
   $('acctOut').hidden = !on; $('acctIn').hidden = on;
@@ -515,16 +569,19 @@ function resetView() {
   syncGroups(); layout(); updateUI(); setBet(Math.min(getBet() || 1, Math.max(.1, S.balance)));
   $('sound').textContent = S.sound ? '🔊' : '🔇';
 }
-async function switchTo(user) {            // user === null → guest
-  if (S.balls.length) { aMsg('Wait for the balls in play to land first.'); return false; }
+async function switchTo(st) {            // st === null → guest, else a server account snapshot
+  if (S.balls.length || S.inflight) { aMsg('Wait for the balls in play to land first.'); return false; }
   stopAuto(); save();
-  S.user = user; lsSet('plinko_session', user);
-  const d = user ? accounts()[user].data : (lsGet('plinko', {}).s || {});
-  Object.assign(S, { balance: 1000, drops: 0, pnl: 0, best: 0, id: 0, risk: 'medium', rows: 12, txs: [], hist: [] }, d);
-  pruneHist();
-  if (!Array.isArray(S.txs)) S.txs = [];
-  S.bets = []; S.nonce = 0;
-  if (!user) { lsSet('plinko_lastuser', ''); $('aUser').value = ''; $('aPass').value = ''; }
+  if (st) applyServerState(st);
+  else {
+    S.user = null; S.pending = 0; S.inflight = 0;
+    Object.assign(S, { balance: 1000, drops: 0, pnl: 0, best: 0, id: 0, risk: 'medium', rows: 12, txs: [], hist: [], clientSeed: '' }, lsGet('plinko', {}).s || {});
+    S.balance = 1000; S.nonce = 0; S.bets = [];
+    pruneHist(); if (!Array.isArray(S.txs)) S.txs = [];
+    await newSeed();
+    lsSet('plinko_lastuser', ''); $('aUser').value = ''; $('aPass').value = '';
+  }
+  $('aPass').value = ''; $('aPass2').value = '';
   resetView(); renderAcct(); return true;
 }
 $('settings').onclick = () => { renderAcct(); if (!$('aUser').value) $('aUser').value = lsGet('plinko_lastuser', ''); $('aPass').type = 'password'; $('aPass2').type = 'password'; adlg.showModal(); };
@@ -543,26 +600,20 @@ $('authSeg').addEventListener('click', e => {
   $('aConfWrap').hidden = authMode !== 'signup'; $('aPass2').value = '';
   $('aPass').autocomplete = authMode === 'signup' ? 'new-password' : 'current-password'; aMsg('');
 });
+let authBusy = false;
 async function submitAuth() {
+  if (authBusy) return;
   const user = $('aUser').value.trim(), pw = $('aPass').value;
-  if (!crypto.subtle) return aMsg('Accounts need a secure context (use localhost or https).');
   if (!/^[A-Za-z0-9_]{3,20}$/.test(user)) return aMsg('Username: 3–20 letters, numbers or underscores.');
   if (pw.length < 6) return aMsg('Password must be at least 6 characters.');
   if (authMode === 'signup' && $('aPass2').value !== pw) return aMsg('Passwords do not match.');
-  if (authMode === 'login' && user.toLowerCase() === 'demo') await seedDemoAccount();
-  const key = user.toLowerCase(), acc = accounts();
-  const found = Object.keys(acc).find(k => k.toLowerCase() === key);
-  if (authMode === 'signup') {
-    if (found) return aMsg('That username is taken.');
-    const salt = rndHex(16);
-    acc[user] = { salt, hash: await pwHash(pw, salt), data: { ...pick(), balance: 1000, drops: 0, pnl: 0, best: 0, id: 0 } };
-    lsSet('plinko_accounts', acc); lsSet('plinko_lastuser', user);
-    if (await switchTo(user)) aMsg(`Welcome, ${user}! You start with $1,000.00.`, true);
-  } else {
-    if (!found || (await pwHash(pw, acc[found].salt)) !== acc[found].hash) return aMsg('Wrong username or password.');
-    lsSet('plinko_lastuser', found);
-    if (await switchTo(found)) aMsg(`Welcome back, ${found}!`, true);
-  }
+  authBusy = true;
+  try {
+    const st = await api(authMode === 'signup' ? '/api/signup' : '/api/login', { username: user, password: pw });
+    lsSet('plinko_lastuser', st.user);
+    if (await switchTo(st)) aMsg(authMode === 'signup' ? `Welcome, ${st.user}! You start with $1,000.00.` : `Welcome back, ${st.user}!`, true);
+  } catch (e) { aMsg(e.message); }
+  finally { authBusy = false; }
 }
 $('aSubmit').onclick = submitAuth;
 $('aGuest').onclick = () => adlg.close();
@@ -570,43 +621,35 @@ $('aEye').onclick = () => { const p = $('aPass'); p.type = p.type === 'password'
 ['aUser', 'aPass'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); }));
 $('aDeposit').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; setMode('dep'); bankDlg.showModal(); };
 $('aWithdraw').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; setMode('wd'); bankDlg.showModal(); };
-$('aLogout').onclick = async () => { if (await switchTo(null)) aMsg('Logged out. You are playing as Guest.', true); };
+$('aLogout').onclick = async () => {
+  if (S.balls.length || S.inflight) return aMsg('Wait for the balls in play to land first.');
+  try { await api('/api/logout', {}); } catch (e) { return aMsg(e.message); }
+  if (await switchTo(null)) aMsg('Logged out. You are playing as Guest.', true);
+};
 $('aChange').onclick = () => { $('aPwBox').hidden = !$('aPwBox').hidden; };
 $('aPwSave').onclick = async () => {
   const pw = $('aNewPw').value; if (pw.length < 6) return aMsg('Password must be at least 6 characters.');
-  const acc = accounts(), salt = rndHex(16); acc[S.user].salt = salt; acc[S.user].hash = await pwHash(pw, salt);
-  lsSet('plinko_accounts', acc); $('aNewPw').value = ''; $('aPwBox').hidden = true; aMsg('Password updated.', true);
+  try { await api('/api/password', { password: pw }); } catch (e) { return aMsg(e.message); }
+  $('aNewPw').value = ''; $('aPwBox').hidden = true; aMsg('Password updated.', true);
 };
 $('aDelete').onclick = async () => {
+  if (S.balls.length || S.inflight) return aMsg('Wait for the balls in play to land first.');
   if (!confirm(`Delete account "${S.user}" and its saved balance? This can't be undone.`)) return;
-  if (S.balls.length) return aMsg('Wait for the balls in play to land first.');
-  const acc = accounts(), u = S.user; delete acc[u]; lsSet('plinko_accounts', acc);
-  if (u.toLowerCase() === 'demo') lsSet('plinko_demo_deleted', true);
+  const u = S.user;
+  try { await api('/api/delete', {}); } catch (e) { return aMsg(e.message); }
   await switchTo(null); aMsg(`Account "${u}" deleted.`, true);
 };
-
-// demo account for testing login (play money). Re-created on demand unless you deleted it yourself.
-async function seedDemoAccount() {
-  try {
-    if (!crypto.subtle || lsGet('plinko_demo_deleted', false) || accounts().demo) return;
-    const salt = rndHex(16), hash = await pwHash('demo1234', salt);
-    const acc = accounts();                       // re-read after the await so nothing is overwritten
-    if (acc.demo) return;
-    acc.demo = { salt, hash, data: { balance: 1000, drops: 0, pnl: 0, best: 0, id: 0, sound: true, risk: 'medium', rows: 12 } };
-    lsSet('plinko_accounts', acc);
-  } catch (e) {}
-}
 
 /* ============ Boot ============ */
 function frame(now) { stepBalls(now); draw(now); requestAnimationFrame(frame); }
 (async function init() {
+  try { const st = await api('/api/me'); if (st.user) applyServerState(st); } catch (e) {}
   $('sound').textContent = S.sound ? '🔊' : '🔇'; renderAcct();
   renderHist(); renderTop();
   S.rows = PAYTABLES[S.rows] ? S.rows : 12; S.risk = ['low', 'medium', 'high'].includes(S.risk) ? S.risk : 'medium';
-  if (S.balance < 0.1) S.balance = 1000;
+  if (!S.user && S.balance < 0.1) S.balance = 1000;
   syncGroups(); layout(); updateUI(); setBet(1);
-  await newSeed();
-  seedDemoAccount();
+  if (!S.user) await newSeed();
   if (!S.user) $('loginAlert').showModal();
   requestAnimationFrame(frame);
 })();

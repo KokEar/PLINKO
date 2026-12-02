@@ -1,0 +1,8 @@
+{
+  "name": "plinko",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plinko game with server-side accounts (Node 22.5+, SQLite, no dependencies)",
+  "scripts": { "start": "node --no-warnings server.js" },
+  "engines": { "node": ">=22.5" }
+}
