@@ -364,3 +364,5 @@ dialog.betdlg[open]{animation:bdIn .18s ease-out}
 .bet-clear{display:inline-flex;align-items:center;justify-content:center;background:rgba(255,77,109,.14);border:1px solid rgba(255,77,109,.45);color:#ff8fa3}
 .bet-clear:hover{background:rgba(255,77,109,.26);border-color:rgba(255,77,109,.75);color:#fff}
 .bet-clear[hidden]{display:none}
+.toast{position:fixed;left:50%;top:24px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;z-index:1000;padding:12px 20px;border-radius:12px;background:rgba(255,77,109,.95);color:#fff;font:700 14px var(--mono);box-shadow:0 8px 30px rgba(0,0,0,.4);transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}

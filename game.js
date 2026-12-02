@@ -410,9 +410,16 @@ document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => {
 });
 
 /* ============ Dropping ============ */
+let toastEl = null, toastT = 0;
+function showToast(msg) {
+  if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.setAttribute('role', 'alert'); document.body.appendChild(toastEl); }
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2000);
+}
 let busy = false;
 async function dropOne() {
   const bet = getBet();
+  if (bet > S.balance + 1e-9) showToast('Not enough balance');
   if (bet < 0.1 || bet > S.balance + 1e-9) { flashBalance(false); return false; }
   if (S.balls.length >= 40) return false;
   const rows = S.rows, risk = S.risk, nonce = S.nonce++;
