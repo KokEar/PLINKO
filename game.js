@@ -336,8 +336,14 @@ const setMode = m => {
   bankStep(1);
 };
 document.querySelectorAll('#bankTabs button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+const resetDPhoto = () => { const p = $('dPrev'); if (p.src) URL.revokeObjectURL(p.src); p.hidden = true; p.removeAttribute('src'); $('dFile').value = ''; $('dUplTxt').textContent = '📷 Upload photo'; };
+$('dFile').onchange = () => {
+  const f = $('dFile').files[0]; if (!f) return resetDPhoto();
+  const p = $('dPrev'); if (p.src) URL.revokeObjectURL(p.src);
+  p.src = URL.createObjectURL(f); p.hidden = false; $('dUplTxt').textContent = '✔ ' + f.name + ' (tap to change)'; $('dMsg').hidden = true;
+};
 const bankStep = n => { $('bankStep1').hidden = n !== 1; $('bankStep2').hidden = n !== 2; $('bankStep3').hidden = n !== 3; $('bankStep4').hidden = true; $('dMsg').hidden = true; };
-$('topup').onclick = () => { $('dAmt').value = ''; $('dAcct').value = ''; setMode('dep'); bankDlg.showModal(); };
+$('topup').onclick = () => { $('dAmt').value = ''; $('dAcct').value = ''; $('dName').value = ''; resetDPhoto(); setMode('dep'); bankDlg.showModal(); };
 document.querySelectorAll('.bank[data-bank]').forEach(b => b.onclick = () => {
   bankPick = b.dataset.bank;
   $('dBankName').textContent = bankPick;
@@ -350,6 +356,8 @@ $('dBack2').onclick = () => bankStep(1);
 document.querySelectorAll('[data-amt]').forEach(b => b.onclick = () => { $('dAmt').value = b.dataset.amt; });
 $('dGo').onclick = () => {
   const v = Math.round((parseFloat($('dAmt').value) || 0) * 100) / 100;
+  if (!$('dName').value.trim()) { const m = $('dMsg'); m.textContent = 'Enter the account name.'; m.hidden = false; return; }
+  if (!$('dFile').files[0]) { const m = $('dMsg'); m.textContent = 'Upload a photo.'; m.hidden = false; return; }
   const minAmt = bankMode === 'wd' ? 1 : 5;
   if (v < minAmt) { const m = $('dMsg'); m.textContent = 'Enter an amount of at least $' + minAmt + '.'; m.hidden = false; return; }
   if (bankMode === 'wd') {
@@ -375,7 +383,7 @@ const QR_SECS = 300;
 const AGENT_ACCT = { 'ABA Bank': '001234567', 'ACLEDA Bank': '002345678', 'Wing Bank': '003456789' };
 const stopQ = () => { clearInterval(qTimer); qTimer = null; };
 function showQR() {
-  stopQ();
+  stopQ(); $('qFile').value = ''; $('qFile').onchange(); $('qMsg').hidden = true;
   const n = AGENT_ACCT[bankPick] || '000000000';
   $('qrImg').textContent = n.replace(/(\d{3})(?=\d)/g, '$1 ');
   $('qrImg').dataset.num = n;
@@ -391,6 +399,12 @@ function showQR() {
   bankStep(3);
 }
 $('qRenew').onclick = showQR;
+$('qFile').onchange = () => {
+  const f = $('qFile').files[0], p = $('qPrev');
+  if (p.src) URL.revokeObjectURL(p.src);
+  if (!f) { p.hidden = true; p.removeAttribute('src'); $('qUplTxt').textContent = '📷 Upload payment photo'; return; }
+  p.src = URL.createObjectURL(f); p.hidden = false; $('qUplTxt').textContent = '✔ ' + f.name + ' (tap to change)'; $('qMsg').hidden = true;
+};
 $('qCopy').onclick = () => { navigator.clipboard?.writeText($('qrImg').dataset.num); const s = $('qCopy').querySelector('span'); s.textContent = 'Copied'; setTimeout(() => s.textContent = 'Copy', 1200); };
 $('qBack').onclick = () => { stopQ(); bankStep(2); };
 $('qBack2').onclick = () => { stopQ(); bankStep(2); };
@@ -401,7 +415,7 @@ bankDlg.addEventListener('click', e => {
   else if (!$('bankStep2').hidden) bankStep(1);
   else bankDlg.close();
 });
-$('qDone').onclick = () => { stopQ(); bankDlg.close(); S.balance += bankAmt; logTx('dep', bankPick, bankAmt); flashBalance(true); updateUI(); save(); };
+$('qDone').onclick = () => { if (!$('qFile').files[0]) { $('qMsg').textContent = 'Upload a photo of your payment first.'; $('qMsg').hidden = false; return; } stopQ(); bankDlg.close(); S.balance += bankAmt; logTx('dep', bankPick, bankAmt); flashBalance(true); updateUI(); save(); };
 $('dAmt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dGo').click(); } });
 $('sound').onclick = () => { S.sound = !S.sound; $('sound').textContent = S.sound ? '🔊' : '🔇'; save(); };
 $('resetStats').onclick = () => { S.drops = 0; S.pnl = 0; S.best = 0; updateUI(); save(); };
@@ -570,8 +584,8 @@ $('aSubmit').onclick = submitAuth;
 $('aGuest').onclick = () => adlg.close();
 $('aEye').onclick = () => { const p = $('aPass'); p.type = p.type === 'password' ? 'text' : 'password'; $('aPass2').type = p.type; };
 ['aUser', 'aPass'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); }));
-$('aDeposit').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; setMode('dep'); bankDlg.showModal(); };
-$('aWithdraw').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; setMode('wd'); bankDlg.showModal(); };
+$('aDeposit').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; $('dName').value = ''; resetDPhoto(); setMode('dep'); bankDlg.showModal(); };
+$('aWithdraw').onclick = () => { $('acctDlg').close(); $('dAmt').value = ''; $('dAcct').value = ''; $('dName').value = ''; resetDPhoto(); setMode('wd'); bankDlg.showModal(); };
 $('aLogout').onclick = async () => { if (await switchTo(null)) aMsg('Logged out. You are playing as Guest.', true); };
 $('aChange').onclick = () => { $('aPwBox').hidden = !$('aPwBox').hidden; };
 $('aPwSave').onclick = async () => {

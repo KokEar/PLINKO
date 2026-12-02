@@ -376,3 +376,8 @@ dialog.betdlg[open]{animation:bdIn .18s ease-out}
 #qrImg{font:700 30px/1.1 ui-monospace,monospace;letter-spacing:2px;color:#2ff3b5}
 #qCopy{display:inline-flex;align-items:center;gap:5px}
 #txClear{margin-top:16px}
+.upl{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border:1px dashed #4a4580;border-radius:12px;color:#c9c6ee;font-size:13px;cursor:pointer;text-align:center}
+.upl:hover{border-color:#8b5cff}
+.upl img{max-width:100%;max-height:120px;border-radius:8px}
+html.km body,html.km button,html.km input,html.km select{font-family:'Noto Sans Khmer','Space Grotesk',system-ui,sans-serif}
+#lang{min-width:56px}

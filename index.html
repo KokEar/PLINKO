@@ -6,9 +6,9 @@
 <title>PLINKO · Neon Drop</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -21,6 +21,7 @@
     <div class="top-r">
       <div class="balance"><small>BALANCE</small><b id="balance">$1,000.00</b></div>
       <button class="btn ghost" id="topup">+ Deposit</button>
+      <button class="btn ghost" id="lang" title="Language" aria-label="Language">ខ្មែរ</button>
       <button class="btn ghost icon" id="settings" title="Account settings" aria-label="Account settings"><svg id="icoGear" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><svg id="icoUser" hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span id="whoTag" class="who" hidden></span></button>
     </div>
   </div>
@@ -246,11 +247,16 @@
       <div class="bank sel"><span class="bi" id="dBankIc"></span><b id="dBankName"></b><button type="button" class="link" id="dBack">Change</button></div>
       <label class="field amt" id="dAcctWrap" hidden><span>Account number</span>
         <div class="inp"><input id="dAcct" inputmode="numeric" maxlength="20" placeholder="e.g. 000 123 456"></div></label>
+      <label class="field amt"><span>Account name</span>
+        <div class="inp"><input id="dName" type="text" maxlength="40" autocomplete="name" placeholder="Name on your account"></div></label>
       <label class="field amt"><span id="dAmtLbl">Amount</span>
         <div class="inp"><b>$</b><input id="dAmt" type="number" inputmode="decimal" min="1" step="0.01" placeholder="0.00"></div></label>
       <div class="chips">
         <button type="button" data-amt="10">$10</button><button type="button" data-amt="50">$50</button><button type="button" data-amt="100">$100</button><button type="button" data-amt="500">$500</button>
       </div>
+      <label class="upl"><input type="file" id="dFile" accept="image/*" hidden>
+        <span id="dUplTxt">📷 Upload photo</span><img id="dPrev" alt="" hidden></label>
+      <p class="sub" id="dUplHint" style="text-align:center">Please upload your payment photo</p>
       <p class="sub" id="dAvail" hidden></p>
       <p id="dMsg" class="msg" hidden></p>
       <button type="button" class="pbtn" id="dGo">Continue</button>
@@ -262,6 +268,9 @@
       <p class="qtimer">Expires in <b id="qTime">5:00</b></p>
       <p class="qamt">Pay <b id="qAmt"></b></p>
       <p class="sub" style="text-align:center">Transfer to this <span id="qApp"></span> account number, then tap “I’ve paid”. Demo only — no real payment is made.</p>
+      <label class="upl" id="qUpl"><input type="file" id="qFile" accept="image/*" hidden>
+        <span id="qUplTxt">📷 Upload payment photo</span><img id="qPrev" alt="" hidden></label>
+      <p id="qMsg" class="msg" hidden></p>
       <button type="button" class="pbtn" id="qDone">I've paid</button>
       <button type="button" class="sbtn pri backbtn" id="qBack2">Back</button>
     </div>
@@ -304,6 +313,7 @@
   </form>
 </dialog>
 
+<script src="i18n.js?v=2"></script>
 <script src="sim.js?v=3"></script>
 <script src="game.js?v=23"></script>
 </body>
