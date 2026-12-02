@@ -167,7 +167,7 @@ function draw(t) {
 
 /* ============ Ball simulation (real physics, see sim.js) ============ */
 const MAX_STEPS_PER_FRAME = 80;
-const PLAYBACK_SPEED = 2.8; // replays the identical simulation faster; outcomes are unchanged
+const PLAYBACK_SPEED = 1.5; // replays the identical simulation faster; outcomes are unchanged
 function spawnBall(bytes, bet, meta) {
   const sim = PlinkoSim.create(bytes, meta.rows);
   S.balls.push({ sim, acc: 0, trail: [], bet, meta, x: 0, y: 0, last: performance.now(), spin: 0, squash: 0 });
