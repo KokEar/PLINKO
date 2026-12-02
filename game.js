@@ -467,6 +467,8 @@ function renderAcct() {
   const on = !!S.user;
   $('acctOut').hidden = !on; $('acctIn').hidden = on;
   $('whoTag').hidden = !on; $('whoTag').textContent = S.user || '';
+  $('topup').hidden = !on;
+  $('icoGear').toggleAttribute('hidden', on); $('icoUser').toggleAttribute('hidden', !on);
   $('settings').title = on ? `Signed in as ${S.user}` : 'Account settings';
   if (on) { $('acctName').textContent = S.user; $('aAvatar').textContent = S.user[0]; $('aBal').textContent = fmt(S.balance); $('aDrops').textContent = S.drops; $('aPnl').textContent = fmt(S.pnl); }
   $('aPwBox').hidden = true; aMsg('');
@@ -490,6 +492,10 @@ async function switchTo(user) {            // user === null → guest
 }
 $('settings').onclick = () => { renderAcct(); if (!$('aUser').value) $('aUser').value = lsGet('plinko_lastuser', ''); $('aPass').type = 'password'; $('aPass2').type = 'password'; adlg.showModal(); };
 $('acctX').onclick = () => adlg.close();
+$('laX').onclick = $('laSkip').onclick = () => $('loginAlert').close();
+const openAuth = mode => { $('loginAlert').close(); $('settings').click(); $('authSeg').querySelector(`[data-a="${mode}"]`).click(); };
+$('laLogin').onclick = () => openAuth('login');
+$('laSignup').onclick = () => openAuth('signup');
 $('authSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   authMode = b.dataset.a;
@@ -564,6 +570,7 @@ function frame(now) { stepBalls(now); draw(now); requestAnimationFrame(frame); }
   syncGroups(); layout(); updateUI(); setBet(1);
   await newSeed();
   seedDemoAccount();
+  if (!S.user) $('loginAlert').showModal();
   requestAnimationFrame(frame);
 })();
 window.addEventListener('resize', () => { if (!S.balls.length) layout(); });
