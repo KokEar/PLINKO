@@ -200,7 +200,7 @@ function land(b) {
   const rec = S.bets.find(x => x.id === b.meta.id); if (rec) rec.bucket = b.bucket;
   const [c] = mColor(m), x = b.x;
   for (let i = 0; i < (m >= 2 ? 26 : 10); i++) sparks.push({ x, y: G.bucketY, vx: (Math.random() - .5) * 4, vy: -Math.random() * 4 - 1, life: 1, c: hexToRgbaTpl(c) });
-  S.balance += payout; S.pnl += net; S.drops++; S.best = Math.max(S.best, m);
+  S.balance = Math.round((S.balance + payout) * 100) / 100; S.pnl += net; S.drops++; S.best = Math.max(S.best, m);
   landSound(m);
   flashBalance(net >= 0);
   addRecent(m); addHistory(b, m, payout, net); recordTop(b, m);
@@ -275,7 +275,7 @@ const syncClear = () => { $('betClear').hidden = getBet() <= 0; };
 const setBet = v => { betEl.value = clamp(Math.round(v * 100) / 100, 0.1, Math.max(.1, S.balance)).toFixed(2); syncClear(); };
 $('half').onclick = () => setBet(getBet() / 2);
 $('double').onclick = () => setBet(getBet() * 2);
-$('max').onclick = () => setBet(S.balance);
+$('max').onclick = () => setBet(Math.floor(S.balance * 100) / 100);
 $('betClear').onclick = () => { betEl.value = (0).toFixed(2); syncClear(); };
 document.querySelectorAll('[data-bet]').forEach(b => b.onclick = () => setBet(getBet() + +b.dataset.bet));
 const betDlg = $('betDlg'), betIn = $('betIn');
@@ -286,7 +286,7 @@ $('betForm').addEventListener('submit', e => { e.preventDefault(); setBet(parseF
 $('betX').onclick = () => { betDlg.close(); betEl.blur(); };
 betDlg.addEventListener('click', e => { if (e.target === betDlg) { betDlg.close(); betEl.blur(); } });
 const dv = () => parseFloat(betIn.value) || 0, dset = v => { betIn.value = clamp(Math.round(v * 100) / 100, 0.1, Math.max(.1, S.balance)).toFixed(2); };
-$('dHalf').onclick = () => dset(dv() / 2); $('dDouble').onclick = () => dset(dv() * 2); $('dMax').onclick = () => dset(S.balance);
+$('dHalf').onclick = () => dset(dv() / 2); $('dDouble').onclick = () => dset(dv() * 2); $('dMax').onclick = () => dset(Math.floor(S.balance * 100) / 100);
 betDlg.querySelectorAll('[data-dbet]').forEach(b => b.onclick = () => { betIn.value = (+b.dataset.dbet).toFixed(2); });
 const bankDlg = $('bankDlg');
 bankDlg.addEventListener('close', () => stopQ());
@@ -419,11 +419,12 @@ function showToast(msg) {
 let busy = false;
 async function dropOne() {
   const bet = getBet();
+  S.balance = Math.round(S.balance * 100) / 100;
   if (bet > S.balance + 1e-9) showToast('Not enough balance');
   if (bet < 0.1 || bet > S.balance + 1e-9) { flashBalance(false); return false; }
   if (S.balls.length >= 40) return false;
   const rows = S.rows, risk = S.risk, nonce = S.nonce++;
-  S.balance -= bet; updateUI(); save();
+  S.balance = Math.round((S.balance - bet) * 100) / 100; updateUI(); save();
   const id = ++S.id;
   let bytes;
   try { bytes = await hmacBytes(S.serverSeed, `${S.clientSeed}:${nonce}`); }
