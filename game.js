@@ -275,7 +275,8 @@ const setBet = v => { betEl.value = clamp(Math.round(v * 100) / 100, 0.1, Math.m
 $('half').onclick = () => setBet(getBet() / 2);
 $('double').onclick = () => setBet(getBet() * 2);
 $('max').onclick = () => setBet(S.balance);
-document.querySelectorAll('[data-bet]').forEach(b => b.onclick = () => setBet(+b.dataset.bet));
+$('betClear').onclick = () => { betEl.value = (0).toFixed(2); };
+document.querySelectorAll('[data-bet]').forEach(b => b.onclick = () => setBet(getBet() + +b.dataset.bet));
 const betDlg = $('betDlg'), betIn = $('betIn');
 const openBet = () => { $('betBal').textContent = fmt(S.balance); betIn.value = getBet().toFixed(2); betDlg.showModal(); betIn.focus(); betIn.select(); };
 betEl.addEventListener('click', openBet);
